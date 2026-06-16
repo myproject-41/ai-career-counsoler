@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Arya — AI Career Counselor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05050F;
+  --bg2:#08081A;
+  --surface:rgba(255,255,255,0.035);
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.13);
+  /* Colour palette - rich, varied */
+  --violet:#8B5CF6;
+  --violet2:#6D28D9;
+  --pink:#F472B6;
+  --pink2:#DB2777;
+  --cyan:#22D3EE;
+  --cyan2:#0891B2;
+  --amber:#FBBF24;
+  --amber2:#D97706;
+  --emerald:#34D399;
+  --emerald2:#059669;
+  --rose:#FB7185;
+  --rose2:#E11D48;
+  --indigo:#818CF8;
+  --text:#F4F4FF;
+  --muted:#6B6B90;
+  --muted2:#9595B8;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}
+
+/* ── CANVAS ── */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ── CHROMATIC NOISE ── */
+.noise{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  opacity:.025;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── VIGNETTE ── */
+.vignette{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 40%,rgba(5,5,15,0.7) 100%);
+}
+
+/* ── APP SHELL ── */
+.app{
+  position:relative;z-index:2;
+  display:grid;grid-template-columns:290px 1fr;
+  height:100vh;
+}
+
+/* ════════════════════════════
+   SIDEBAR
+════════════════════════════ */
+.sidebar{
+  display:flex;flex-direction:column;gap:20px;
+  padding:26px 20px;
+  background:rgba(5,5,15,0.8);
+  border-right:1px solid var(--border);
+  backdrop-filter:blur(32px);
+  position:relative;overflow:hidden;
+}
+
+/* Corner glow blobs */
+.sidebar::before{
+  content:'';position:absolute;top:-100px;left:-60px;
+  width:280px;height:280px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,92,246,0.18) 0%,transparent 70%);
+  pointer-events:none;animation:blobShift 8s ease-in-out infinite;
+}
+.sidebar::after{
+  content:'';position:absolute;bottom:-80px;right:-60px;
+  width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,rgba(244,114,182,0.12) 0%,transparent 70%);
+  pointer-events:none;animation:blobShift 10s ease-in-out infinite reverse;
+}
+@keyframes blobShift{
+  0%,100%{transform:translate(0,0) scale(1)}
+  50%{transform:translate(20px,15px) scale(1.1)}
+}
+
+/* BRAND */
+.brand{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.brand-crystal{
+  width:48px;height:48px;border-radius:16px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--violet),var(--pink));
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(139,92,246,0.4),0 0 30px rgba(139,92,246,0.35),0 0 60px rgba(139,92,246,0.12);
+}
+.brand-crystal::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.3) 0%,transparent 55%);
+}
+.brand-crystal svg{width:22px;height:22px;fill:#fff;position:relative;z-index:1}
+.brand-name{
+  font-family:'Syne',sans-serif;font-size:22px;font-weight:800;
+  letter-spacing:-.5px;
+  background:linear-gradient(90deg,#fff,rgba(255,255,255,0.7));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.brand-tag{
+  font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--violet);font-weight:500;margin-top:2px;
+}
+
+.s-rule{height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent)}
+
+/* ARYA STATUS */
+.arya-card{
+  border-radius:18px;padding:18px;
+  background:var(--surface);border:1px solid var(--border);
+  position:relative;overflow:hidden;
+}
+.arya-card::before{
+  content:'';position:absolute;inset:0;border-radius:18px;
+  background:linear-gradient(135deg,rgba(139,92,246,0.08) 0%,rgba(244,114,182,0.06) 50%,rgba(34,211,238,0.05) 100%);
+  pointer-events:none;
+}
+.arya-card-shimmer{
+  position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--violet),var(--pink),var(--cyan),transparent);
+  opacity:.7;
+}
+.arya-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.arya-av{
+  width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--violet),var(--pink));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 18px rgba(139,92,246,0.5);
+}
+.arya-av svg{width:17px;height:17px;fill:#fff}
+.arya-name{font-family:'Syne',sans-serif;font-size:14px;font-weight:700}
+.online-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--emerald);
+  box-shadow:0 0 6px var(--emerald);margin-left:auto;
+  animation:greenPulse 2.5s infinite;
+}
+@keyframes greenPulse{0%,100%{box-shadow:0 0 4px var(--emerald)}50%{box-shadow:0 0 14px var(--emerald),0 0 28px rgba(52,211,153,0.3)}}
+.arya-desc{font-size:12px;color:var(--muted2);line-height:1.65;margin-bottom:12px}
+
+/* Trait pills – each a different colour */
+.traits{display:flex;flex-wrap:wrap;gap:6px}
+.trait{
+  font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500;
+}
+.trait-v{background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.3);color:#C4B5FD}
+.trait-p{background:rgba(244,114,182,0.12);border:1px solid rgba(244,114,182,0.3);color:#F9A8D4}
+.trait-c{background:rgba(34,211,238,0.1);border:1px solid rgba(34,211,238,0.28);color:#67E8F9}
+.trait-a{background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.28);color:#FDE68A}
+.trait-e{background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.28);color:#6EE7B7}
+
+/* HOW IT WORKS */
+.how-label{
+  font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);font-weight:600;margin-bottom:14px;
+}
+.steps{display:flex;flex-direction:column;gap:14px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step-num{
+  width:30px;height:30px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:12px;font-weight:800;
+}
+.sn1{background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.35);color:var(--violet)}
+.sn2{background:rgba(244,114,182,0.14);border:1px solid rgba(244,114,182,0.3);color:var(--pink)}
+.sn3{background:rgba(34,211,238,0.1);border:1px solid rgba(34,211,238,0.28);color:var(--cyan)}
+.step-body strong{display:block;font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px}
+.step-body span{font-size:11.5px;color:var(--muted);line-height:1.55}
+
+.sidebar-foot{
+  margin-top:auto;font-size:11px;color:var(--muted);line-height:1.8;
+  border-top:1px solid var(--border);padding-top:16px;
+}
+
+/* ════════════════════════════
+   MAIN
+════════════════════════════ */
+.main{display:flex;flex-direction:column;height:100vh;overflow:hidden;position:relative}
+
+/* TOP BAR */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 30px;
+  border-bottom:1px solid var(--border);
+  background:rgba(5,5,15,0.65);
+  backdrop-filter:blur(24px);flex-shrink:0;
+}
+.tb-left{display:flex;align-items:center;gap:12px}
+.tb-orb{
+  width:42px;height:42px;border-radius:50%;
+  background:linear-gradient(135deg,var(--violet),var(--pink),var(--cyan));
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+  box-shadow:0 0 20px rgba(139,92,246,0.45);
+}
+.tb-orb::before{
+  content:'';position:absolute;inset:-2px;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--violet),var(--pink),var(--cyan),var(--violet));
+  z-index:-1;border-radius:50%;
+  animation:conicSpin 4s linear infinite;
+}
+@keyframes conicSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.tb-orb svg{width:17px;height:17px;fill:#fff;position:relative;z-index:1}
+.tb-name{font-family:'Syne',sans-serif;font-size:16px;font-weight:800}
+.tb-sub{font-size:11.5px;color:var(--muted2);display:flex;align-items:center;gap:5px}
+.dot-em{width:6px;height:6px;border-radius:50%;background:var(--emerald);animation:greenPulse 2.5s infinite}
+
+/* Stats row in topbar */
+.tb-stats{display:flex;gap:20px}
+.tb-stat{text-align:center}
+.tb-stat-val{
+  font-family:'Syne',sans-serif;font-size:14px;font-weight:800;
+  background:linear-gradient(90deg,var(--amber),var(--rose));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.tb-stat-label{font-size:10px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+
+.new-btn{
+  display:flex;align-items:center;gap:7px;
+  padding:8px 16px;border-radius:10px;
+  background:var(--surface);border:1px solid var(--border2);
+  color:var(--muted2);font-size:12px;font-family:'DM Sans',sans-serif;
+  cursor:pointer;transition:all .25s;
+}
+.new-btn:hover{border-color:var(--violet);color:var(--violet);background:rgba(139,92,246,0.1)}
+.new-btn svg{width:13px;height:13px;fill:currentColor}
+
+/* ── MESSAGES ── */
+.messages{
+  flex:1;overflow-y:auto;
+  padding:28px 36px;
+  display:flex;flex-direction:column;gap:24px;
+  scroll-behavior:smooth;
+}
+.messages::-webkit-scrollbar{width:3px}
+.messages::-webkit-scrollbar-thumb{background:rgba(139,92,246,0.35);border-radius:3px}
+
+/* ── WELCOME HERO ── */
+.welcome{
+  display:flex;flex-direction:column;align-items:center;
+  text-align:center;min-height:400px;justify-content:center;
+  gap:26px;animation:riseUp .9s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes riseUp{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:translateY(0)}}
+
+/* Multi-ring orb */
+.orb-system{position:relative;width:120px;height:120px;flex-shrink:0}
+.orb-core{
+  position:absolute;inset:12px;border-radius:50%;
+  background:conic-gradient(from 180deg,var(--violet),var(--pink),var(--amber),var(--cyan),var(--emerald),var(--violet));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:
+    0 0 30px rgba(139,92,246,0.5),
+    0 0 60px rgba(244,114,182,0.25),
+    0 0 100px rgba(139,92,246,0.12);
+  animation:orbPulse 4s ease-in-out infinite,conicSpin 8s linear infinite;
+}
+.orb-core svg{width:34px;height:34px;fill:#fff}
+.orb-r1{
+  position:absolute;inset:2px;border-radius:50%;
+  border:1.5px solid rgba(139,92,246,0.4);
+  animation:ringBreath 3s ease-in-out infinite;
+}
+.orb-r2{
+  position:absolute;inset:-8px;border-radius:50%;
+  border:1px solid rgba(244,114,182,0.25);
+  animation:ringBreath 3s ease-in-out infinite .4s;
+}
+.orb-r3{
+  position:absolute;inset:-18px;border-radius:50%;
+  border:1px solid rgba(34,211,238,0.18);
+  animation:ringBreath 3s ease-in-out infinite .8s;
+}
+/* Orbiting dot */
+.orbit-dot{
+  position:absolute;width:8px;height:8px;border-radius:50%;
+  top:50%;left:50%;margin:-4px;
+  transform-origin:0 0;
+}
+.od1{background:var(--amber);box-shadow:0 0 8px var(--amber);animation:orbitPath 3s linear infinite}
+.od2{background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:orbitPath 4.5s linear infinite reverse;width:6px;height:6px;margin:-3px}
+.od3{background:var(--rose);box-shadow:0 0 8px var(--rose);animation:orbitPath 6s linear infinite;width:5px;height:5px;margin:-2.5px}
+@keyframes orbitPath{
+  0%{transform:rotate(0deg) translateX(56px) rotate(0deg)}
+  100%{transform:rotate(360deg) translateX(56px) rotate(-360deg)}
+}
+@keyframes ringBreath{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes orbPulse{0%,100%{box-shadow:0 0 30px rgba(139,92,246,0.5),0 0 60px rgba(244,114,182,0.25),0 0 100px rgba(139,92,246,0.12)}50%{box-shadow:0 0 50px rgba(139,92,246,0.7),0 0 90px rgba(244,114,182,0.35),0 0 140px rgba(139,92,246,0.18)}}
+
+.welcome h1{
+  font-family:'Syne',sans-serif;font-size:40px;font-weight:800;
+  letter-spacing:-1.5px;line-height:1.1;max-width:560px;
+}
+.w-line1{
+  background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.85) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.w-line2{
+  background:linear-gradient(90deg,var(--violet),var(--pink),var(--amber),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  background-size:200% 100%;
+  animation:shiftGrad 4s linear infinite;
+}
+@keyframes shiftGrad{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+.welcome-sub{font-size:15px;color:var(--muted2);max-width:440px;line-height:1.75;font-weight:300}
+
+/* Quick chips */
+.chip-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:560px}
+.chip{
+  padding:9px 18px;border-radius:24px;font-size:13px;
+  border:1px solid var(--border2);
+  background:rgba(255,255,255,0.03);
+  color:rgba(255,255,255,0.8);cursor:pointer;
+  transition:all .28s cubic-bezier(.16,1,.3,1);
+  backdrop-filter:blur(12px);font-family:'DM Sans',sans-serif;
+  white-space:nowrap;
+}
+.chip:hover{transform:translateY(-3px) scale(1.02)}
+.chip-v:hover{border-color:var(--violet);color:var(--violet);background:rgba(139,92,246,0.12);box-shadow:0 4px 24px rgba(139,92,246,0.2)}
+.chip-p:hover{border-color:var(--pink);color:var(--pink);background:rgba(244,114,182,0.1);box-shadow:0 4px 24px rgba(244,114,182,0.18)}
+.chip-c:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(34,211,238,0.08);box-shadow:0 4px 24px rgba(34,211,238,0.15)}
+.chip-a:hover{border-color:var(--amber);color:var(--amber);background:rgba(251,191,36,0.08);box-shadow:0 4px 24px rgba(251,191,36,0.15)}
+.chip-e:hover{border-color:var(--emerald);color:var(--emerald);background:rgba(52,211,153,0.08);box-shadow:0 4px 24px rgba(52,211,153,0.12)}
+
+/* ── MESSAGE ROWS ── */
+.msg-row{display:flex;gap:12px;animation:riseUp .35s cubic-bezier(.16,1,.3,1) both;max-width:740px}
+.msg-row.user-row{align-self:flex-end;flex-direction:row-reverse}
+
+.msg-av{
+  width:34px;height:34px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;margin-top:4px;
+  font-size:12px;font-weight:700;
+}
+.ai-av{
+  background:linear-gradient(135deg,var(--violet),var(--pink));
+  box-shadow:0 0 14px rgba(139,92,246,0.5);
+}
+.ai-av svg{width:15px;height:15px;fill:#fff}
+.user-av{
+  background:rgba(255,255,255,0.06);
+  border:1px solid var(--border2);color:var(--muted2);
+}
+
+.bubble{
+  padding:14px 18px;border-radius:18px;
+  font-size:14px;line-height:1.78;
+  max-width:620px;
+}
+.ai-bubble{
+  background:rgba(255,255,255,0.035);
+  border:1px solid var(--border);
+  border-radius:4px 18px 18px 18px;
+  backdrop-filter:blur(14px);
+  position:relative;overflow:hidden;
+}
+.ai-bubble::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1.5px;
+  background:linear-gradient(90deg,var(--violet),var(--pink),var(--amber),var(--cyan),var(--emerald));
+}
+.user-bubble{
+  background:linear-gradient(135deg,rgba(139,92,246,0.22),rgba(244,114,182,0.14));
+  border:1px solid rgba(139,92,246,0.3);
+  border-radius:18px 4px 18px 18px;
+}
+.bubble p{margin-bottom:10px;color:rgba(244,244,255,0.88)}
+.bubble p:last-child{margin-bottom:0}
+.bubble strong{color:var(--amber);font-weight:600}
+.bubble em{color:var(--cyan);font-style:normal}
+
+/* Typing */
+.typing-row{display:flex;gap:12px;align-items:center;animation:riseUp .3s ease both}
+.typing-bub{
+  display:flex;gap:5px;align-items:center;
+  padding:14px 18px;border-radius:4px 18px 18px 18px;
+  background:rgba(255,255,255,0.035);border:1px solid var(--border);
+  position:relative;overflow:hidden;
+}
+.typing-bub::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1.5px;
+  background:linear-gradient(90deg,var(--violet),var(--pink),var(--cyan));
+}
+.td{
+  width:8px;height:8px;border-radius:50%;
+  animation:tdB 1.4s ease-in-out infinite;
+}
+.td1{background:var(--violet)}
+.td2{background:var(--pink);animation-delay:.18s}
+.td3{background:var(--cyan);animation-delay:.36s}
+@keyframes tdB{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-9px);opacity:1}}
+
+/* ── INPUT ZONE ── */
+.input-zone{
+  padding:18px 36px 26px;flex-shrink:0;
+  background:rgba(5,5,15,0.55);
+  border-top:1px solid var(--border);
+  backdrop-filter:blur(24px);
+}
+.input-shell{
+  display:flex;align-items:flex-end;gap:10px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--border2);
+  border-radius:20px;padding:12px 12px 12px 20px;
+  transition:all .3s;position:relative;overflow:hidden;
+}
+.input-shell::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--violet),var(--pink),var(--cyan),transparent);
+  opacity:0;transition:.35s;
+}
+.input-shell:focus-within{
+  border-color:rgba(139,92,246,0.45);
+  box-shadow:0 0 0 3px rgba(139,92,246,0.1),0 0 40px rgba(139,92,246,0.07);
+}
+.input-shell:focus-within::before{opacity:.8}
+#userInput{
+  flex:1;background:transparent;border:none;outline:none;
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:14.5px;
+  resize:none;max-height:130px;min-height:24px;line-height:1.6;padding:3px 0;
+}
+#userInput::placeholder{color:var(--muted)}
+.send-btn{
+  width:46px;height:46px;border-radius:14px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--violet),var(--pink));
+  border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 22px rgba(139,92,246,0.4),0 0 4px rgba(244,114,182,0.3);
+  transition:all .25s;position:relative;overflow:hidden;
+}
+.send-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.25) 0%,transparent 55%);
+}
+.send-btn:hover{transform:scale(1.07);box-shadow:0 0 32px rgba(139,92,246,0.6),0 0 8px rgba(244,114,182,0.4)}
+.send-btn:active{transform:scale(.95)}
+.send-btn:disabled{opacity:.3;cursor:not-allowed;transform:none;box-shadow:none}
+.send-btn svg{width:18px;height:18px;fill:#fff;position:relative;z-index:1}
+
+.input-hint{
+  text-align:center;font-size:11.5px;color:var(--muted);
+  margin-top:10px;display:flex;align-items:center;justify-content:center;gap:18px;
+}
+.hint-k{display:inline-flex;align-items:center;gap:5px}
+.kbd{
+  padding:1px 7px;border-radius:5px;font-size:10.5px;font-family:monospace;
+  border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:var(--muted2);
+}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:100px;left:50%;
+  transform:translateX(-50%) translateY(12px);
+  background:rgba(127,29,29,0.92);border:1px solid rgba(251,113,133,0.3);
+  color:#FCA5A5;padding:10px 22px;border-radius:14px;
+  font-size:13px;opacity:0;transition:.35s;
+  pointer-events:none;z-index:999;backdrop-filter:blur(16px);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* MOBILE */
+@media(max-width:800px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .messages{padding:18px 14px;gap:18px}
+  .input-zone{padding:12px 14px 20px}
+  .topbar{padding:12px 16px}
+  .tb-stats{display:none}
+  .welcome h1{font-size:28px}
+  .msg-row,.bubble{max-width:100%}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<div class="noise"></div>
+<div class="vignette"></div>
+
+<div class="app">
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-crystal">
+      <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Arya</div>
+      <div class="brand-tag">AI Career Counselor</div>
+    </div>
+  </div>
+
+  <div class="s-rule"></div>
+
+  <div class="arya-card">
+    <div class="arya-card-shimmer"></div>
+    <div class="arya-head">
+      <div class="arya-av">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+      </div>
+      <div>
+        <div class="arya-name">Arya</div>
+        <div style="font-size:11px;color:var(--muted2)">Your career guide</div>
+      </div>
+      <div class="online-dot"></div>
+    </div>
+    <p class="arya-desc">Calm, grounded, honest. Arya asks one question at a time and builds your path from real constraints — not motivational fluff.</p>
+    <div class="traits">
+      <span class="trait trait-v">Calm</span>
+      <span class="trait trait-p">Honest</span>
+      <span class="trait trait-c">Strategic</span>
+      <span class="trait trait-a">No hype</span>
+      <span class="trait trait-e">Empathetic</span>
+    </div>
+  </div>
+
+  <div>
+    <div class="how-label">How Arya works</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num sn1">01</div>
+        <div class="step-body">
+          <strong>Share your situation</strong>
+          <span>Student, working, stuck or switching — be honest about where you are</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num sn2">02</div>
+        <div class="step-body">
+          <strong>Arya listens & asks</strong>
+          <span>One or two questions at a time — a real conversation, not a form</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num sn3">03</div>
+        <div class="step-body">
+          <strong>Get your real path</strong>
+          <span>Practical, tiered options based on your city, background & constraints</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-foot">
+    Conversations are private &amp; not stored.<br/>
+    Not financial or legal advice.<br/>
+    <span style="color:var(--violet);font-size:10.5px">Built for real humans, not ideal candidates.</span>
+  </div>
+</aside>
+
+<!-- ════ MAIN ════ -->
+<main class="main">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-orb">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+      </div>
+      <div>
+        <div class="tb-name">Arya</div>
+        <div class="tb-sub"><span class="dot-em"></span>Online &middot; Thinking clearly</div>
+      </div>
+    </div>
+    <div class="tb-stats">
+      <div class="tb-stat">
+        <div class="tb-stat-val">50K+</div>
+        <div class="tb-stat-label">Guided</div>
+      </div>
+      <div class="tb-stat">
+        <div class="tb-stat-val" style="background:linear-gradient(90deg,var(--cyan),var(--emerald));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">98%</div>
+        <div class="tb-stat-label">Satisfied</div>
+      </div>
+      <div class="tb-stat">
+        <div class="tb-stat-val" style="background:linear-gradient(90deg,var(--violet),var(--indigo));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">24/7</div>
+        <div class="tb-stat-label">Available</div>
+      </div>
+    </div>
+    <button class="new-btn" onclick="resetChat()">
+      <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-8 3.58-8 8s3.58 8 8 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      New Chat
+    </button>
+  </div>
+
+  <!-- MESSAGES -->
+  <div class="messages" id="messages">
+    <div class="welcome" id="hero">
+      <div class="orb-system">
+        <div class="orb-r3"></div>
+        <div class="orb-r2"></div>
+        <div class="orb-r1"></div>
+        <div class="orb-core">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+        </div>
+        <div class="orbit-dot od1"></div>
+        <div class="orbit-dot od2"></div>
+        <div class="orbit-dot od3"></div>
+      </div>
+
+      <h1>
+        <span class="w-line1">Your career,</span><br/>
+        <span class="w-line2">seen clearly.</span>
+      </h1>
+
+      <p class="welcome-sub">Not hype. Not what LinkedIn says. Real, grounded guidance built on your actual situation — your city, your background, your true constraints.</p>
+
+      <div class="chip-grid">
+        <div class="chip chip-v" onclick="startWith('I am a student feeling confused about which career to choose')">🎓 Student, feeling lost</div>
+        <div class="chip chip-p" onclick="startWith('I want to switch my career but don\'t know where to start or if it\'s realistic')">🔀 Want to switch careers</div>
+        <div class="chip chip-c" onclick="startWith('I am working but feeling stuck and underpaid and want to grow')">📈 Stuck &amp; want to grow</div>
+        <div class="chip chip-a" onclick="startWith('I am currently unemployed and need help finding the right direction')">🔍 Unemployed, need direction</div>
+        <div class="chip chip-e" onclick="startWith('I am thinking about starting a business but unsure if I should leave my job')">💡 Thinking of a venture</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INPUT -->
+  <div class="input-zone">
+    <div class="input-shell">
+      <textarea id="userInput" rows="1" placeholder="Tell Arya about your situation…" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+    <div class="input-hint">
+      <span class="hint-k"><kbd class="kbd">Enter</kbd> to send</span>
+      <span class="hint-k"><kbd class="kbd">Shift</kbd>+<kbd class="kbd">Enter</kbd> for new line</span>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- THREE.JS r128 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ═══════════════════════════════════════════════
+   3D BACKGROUND — vivid multi-colour scene
+═══════════════════════════════════════════════ */
+(function(){
+  const canvas = document.getElementById('bg');
+  const R = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  R.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  R.setSize(window.innerWidth,window.innerHeight);
+  R.setClearColor(0x05050F,1);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x05050F, 0.028);
+
+  const cam = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 120);
+  cam.position.set(0, 0, 16);
+
+  const mouse = {x:0,y:0};
+  document.addEventListener('mousemove', e=>{
+    mouse.x = (e.clientX/window.innerWidth -.5)*2;
+    mouse.y = -(e.clientY/window.innerHeight-.5)*2;
+  });
+
+  /* LIGHTS */
+  scene.add(new THREE.AmbientLight(0x0D0820, 1.5));
+
+  const lights = [
+    {color:0x8B5CF6, intensity:4, pos:[-5,5,5]},
+    {color:0xF472B6, intensity:3, pos:[6,-3,4]},
+    {color:0x22D3EE, intensity:2.5, pos:[1,7,-2]},
+    {color:0xFBBF24, intensity:2, pos:[-4,-5,3]},
+    {color:0x34D399, intensity:1.5, pos:[8,2,-4]},
+  ];
+  const pLights = lights.map(l=>{
+    const pl = new THREE.PointLight(l.color, l.intensity, 22);
+    pl.position.set(...l.pos);
+    scene.add(pl);
+    return pl;
+  });
+
+  /* STAR FIELD — multi-tint */
+  const starColors = [0xA78BFA,0xF9A8D4,0x67E8F9,0xFDE68A,0x6EE7B7];
+  starColors.forEach((c,i)=>{
+    const n = 400;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(n*3);
+    for(let j=0;j<n;j++){
+      pos[j*3]   = (Math.random()-.5)*80;
+      pos[j*3+1] = (Math.random()-.5)*80;
+      pos[j*3+2] = (Math.random()-.5)*50 - 6;
+    }
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    const mat = new THREE.PointsMaterial({
+      color:c, size:.055+Math.random()*.04,
+      transparent:true,opacity:.55+i*.08,
+      sizeAttenuation:true,blending:THREE.AdditiveBlending,depthWrite:false
+    });
+    const pts = new THREE.Points(geo,mat);
+    pts.userData.rotSpeed = (Math.random()-.5)*.008 + .005*(i%2?1:-1);
+    scene.add(pts);
+  });
+
+  /* HELPER — wireframe + solid mesh group */
+  function makeShape(geo, fillColor, wireColor, x,y,z, scale=1){
+    const solidMat = new THREE.MeshPhongMaterial({
+      color:fillColor, transparent:true, opacity:.12, shininess:90
+    });
+    const wireMat = new THREE.MeshBasicMaterial({
+      color:wireColor, transparent:true, opacity:.5, wireframe:true
+    });
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(geo, solidMat));
+    g.add(new THREE.Mesh(geo, wireMat));
+    g.position.set(x,y,z);
+    g.scale.setScalar(scale);
+    scene.add(g);
+    return g;
+  }
+
+  /* SHAPES — each a different colour pair */
+  const shapes = [
+    makeShape(new THREE.IcosahedronGeometry(1.5,1), 0x8B5CF6, 0xA78BFA, -7,3.5,-2),
+    makeShape(new THREE.OctahedronGeometry(1.2),    0xF472B6, 0xF9A8D4, 7,-2.5,-1.5),
+    makeShape(new THREE.TetrahedronGeometry(1.1),   0x22D3EE, 0x67E8F9, 6,4.5,-3.5),
+    makeShape(new THREE.IcosahedronGeometry(0.9,0), 0xFBBF24, 0xFDE68A, -6.5,-3.5,-2.5),
+    makeShape(new THREE.TorusGeometry(1.3,.36,8,24),0x34D399, 0x6EE7B7, 0,-5.5,-2),
+    makeShape(new THREE.TorusGeometry(0.75,.22,6,16),0xF472B6,0xFCA5A5,-8.5,0.5,-5),
+    makeShape(new THREE.IcosahedronGeometry(0.7,1), 0x818CF8, 0xC7D2FE, 4,6.5,-5, 1),
+    makeShape(new THREE.OctahedronGeometry(0.8),    0xFB7185, 0xFECACA, -3,-6,-4),
+  ];
+
+  /* LARGE DECORATIVE RINGS */
+  function makeRing(r,tube,color,rx,ry,rz,opacity){
+    const m = new THREE.Mesh(
+      new THREE.TorusGeometry(r,tube,4,80),
+      new THREE.MeshBasicMaterial({color,transparent:true,opacity,blending:THREE.AdditiveBlending})
+    );
+    m.rotation.set(rx,ry,rz);
+    scene.add(m);
+    return m;
+  }
+  const rings = [
+    makeRing(4,.04,0x8B5CF6, Math.PI/2.2,0,0, .22),
+    makeRing(5.5,.03,0xF472B6, Math.PI/3,.2,0, .14),
+    makeRing(7,.025,0x22D3EE, Math.PI/4,Math.PI/5,.3, .1),
+    makeRing(3,.05,0xFBBF24, Math.PI/6,Math.PI/3,0, .12),
+  ];
+
+  /* GRID DOT FIELD */
+  const gGeo = new THREE.BufferGeometry();
+  const gPos = [];
+  for(let i=0;i<100;i++) gPos.push((Math.random()-.5)*35,(Math.random()-.5)*25,(Math.random()-.5)*12-9);
+  gGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(gPos),3));
+  scene.add(new THREE.Points(gGeo, new THREE.PointsMaterial({
+    color:0x4C1D95,size:.1,transparent:true,opacity:.45,
+    blending:THREE.AdditiveBlending,depthWrite:false
+  })));
+
+  /* GLOW PLANE */
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(24,24),
+    new THREE.MeshBasicMaterial({color:0x2D1464,transparent:true,opacity:.1,blending:THREE.AdditiveBlending,depthWrite:false})
+  );
+  glow.position.z=-8;
+  scene.add(glow);
+
+  /* ANIMATE */
+  const clock = new THREE.Clock();
+  let tx=0,ty=0;
+
+  // shape animation params
+  const sp = shapes.map((_,i)=>({
+    rx: .1+i*.04, ry:.08+i*.035, rz:.05+i*.02,
+    px:0,py:0, bx:0.4+i*.08, by:.3+i*.07, bphase:i*.8
+  }));
+  sp[0].py=3.5; sp[1].py=-2.5; sp[2].py=4.5; sp[3].py=-3.5; sp[4].py=-5.5;
+  sp[5].px=-8.5; sp[6].py=6.5; sp[7].py=-6;
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+
+    tx += (mouse.x*.55 - tx)*.045;
+    ty += (mouse.y*.28 - ty)*.045;
+    cam.position.x=tx; cam.position.y=ty;
+    cam.lookAt(0,0,0);
+
+    // Stars
+    scene.children.forEach(c=>{
+      if(c instanceof THREE.Points && c.userData.rotSpeed){
+        c.rotation.y += c.userData.rotSpeed;
+        c.rotation.x += c.userData.rotSpeed*.4;
+      }
+    });
+
+    // Shapes
+    shapes.forEach((s,i)=>{
+      const p=sp[i];
+      s.rotation.x += p.rx*.012;
+      s.rotation.y += p.ry*.01;
+      s.rotation.z += p.rz*.006;
+      s.position.y = p.py + Math.sin(t*.5+p.bphase)*p.by;
+      if(i===5) s.position.x = p.px + Math.cos(t*.3)*0.5;
+    });
+
+    // Rings drift
+    rings[0].rotation.z = t*.06;
+    rings[1].rotation.y = t*.04;
+    rings[2].rotation.x = Math.PI/4 + t*.03;
+    rings[3].rotation.z = -t*.08;
+
+    // Light pulses - each light gets its own rhythm
+    pLights[0].intensity = 4+Math.sin(t*1.1)*.9;
+    pLights[1].intensity = 3+Math.cos(t*.85+1)*.7;
+    pLights[2].position.y = 7+Math.sin(t*.55)*2.5;
+    pLights[2].intensity = 2.5+Math.sin(t*.9+2)*.6;
+    pLights[3].intensity = 2+Math.cos(t*.7+.5)*.6;
+    pLights[4].position.x = 8+Math.cos(t*.4)*1.5;
+    pLights[4].intensity = 1.5+Math.sin(t*1.3+3)*.5;
+
+    R.render(scene,cam);
+  }
+  animate();
+
+  window.addEventListener('resize',()=>{
+    cam.aspect=window.innerWidth/window.innerHeight;
+    cam.updateProjectionMatrix();
+    R.setSize(window.innerWidth,window.innerHeight);
+  });
+})();
+
+/* ═══════════════════════════════════════════════
+   CHAT LOGIC
+═══════════════════════════════════════════════ */
+const WEBHOOK = 'https://automation008.app.n8n.cloud/webhook/95349683-419c-45fe-9b3c-9fb4b973b0d1';
+const SESSION_ID = 'arya_' + Math.random().toString(36).slice(2,10);
+let history = [];
+let loading = false;
+
+const msgsEl  = document.getElementById('messages');
+const inputEl = document.getElementById('userInput');
+const sendBt  = document.getElementById('sendBtn');
+const toastEl = document.getElementById('toast');
+
+function autoResize(el){
+  el.style.height='auto';
+  el.style.height=Math.min(el.scrollHeight,130)+'px';
+}
+function handleKey(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}
+}
+function startWith(txt){inputEl.value=txt;autoResize(inputEl);sendMessage();}
+function showToast(msg){
+  toastEl.textContent=msg;toastEl.classList.add('show');
+  setTimeout(()=>toastEl.classList.remove('show'),3500);
+}
+function scrollBottom(){msgsEl.scrollTop=msgsEl.scrollHeight}
+
+function hideHero(){
+  const h=document.getElementById('hero');
+  if(h){h.style.transition='opacity .45s,transform .45s';h.style.opacity='0';h.style.transform='translateY(-16px)';setTimeout(()=>h.remove(),460);}
+}
+
+function appendMsg(role,text){
+  const row=document.createElement('div');
+  row.className='msg-row '+(role==='ai'?'':'user-row');
+
+  const av=document.createElement('div');
+  av.className='msg-av '+(role==='ai'?'ai-av':'user-av');
+  if(role==='ai'){
+    av.innerHTML=`<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>`;
+  } else {
+    av.textContent='You';av.style.fontSize='10px';
+  }
+
+  const bub=document.createElement('div');
+  bub.className='bubble '+(role==='ai'?'ai-bubble':'user-bubble');
+
+  text.split(/\n\n+/).forEach(para=>{
+    if(!para.trim())return;
+    const p=document.createElement('p');
+    p.innerHTML=para
+      .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g,'<em>$1</em>')
+      .replace(/\n/g,'<br>');
+    bub.appendChild(p);
+  });
+
+  row.appendChild(av);row.appendChild(bub);
+  msgsEl.appendChild(row);scrollBottom();
+}
+
+function showTyping(){
+  const row=document.createElement('div');
+  row.className='typing-row';row.id='typing';
+  const av=document.createElement('div');
+  av.className='msg-av ai-av';
+  av.innerHTML=`<svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>`;
+  const bub=document.createElement('div');
+  bub.className='typing-bub';
+  bub.innerHTML='<div class="td td1"></div><div class="td td2"></div><div class="td td3"></div>';
+  row.appendChild(av);row.appendChild(bub);
+  msgsEl.appendChild(row);scrollBottom();
+}
+
+function removeTyping(){
+  const t=document.getElementById('typing');if(t)t.remove();
+}
+
+async function sendMessage(){
+  const txt=inputEl.value.trim();
+  if(!txt||loading)return;
+
+  hideHero();
+  loading=true;sendBt.disabled=true;
+  inputEl.value='';inputEl.style.height='auto';
+
+  appendMsg('user',txt);
+  history.push({role:'user',content:txt});
+  showTyping();
+
+  try{
+    const res=await fetch(WEBHOOK,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        sessionId:SESSION_ID,
+        message:txt,
+        history:history.slice(-20),
+        timestamp:new Date().toISOString()
+      })
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    removeTyping();
+
+    const raw=await res.text();
+    let reply='';
+    try{
+      const data=JSON.parse(raw);
+      if(typeof data==='string') reply=data;
+      else if(data.output)  reply=data.output;
+      else if(data.text)    reply=data.text;
+      else if(data.message) reply=data.message;
+      else if(data.response)reply=data.response;
+      else if(Array.isArray(data)&&data[0]){
+        const f=data[0];
+        reply=f.output||f.text||f.message||f.response||JSON.stringify(f);
+      } else reply=JSON.stringify(data);
+    }catch{reply=raw}
+
+    if(reply){appendMsg('ai',reply);history.push({role:'assistant',content:reply});}
+  }catch(err){
+    removeTyping();
+    appendMsg('ai',"I'm having a little trouble connecting right now. Please try again in a moment.");
+    showToast('Could not reach Arya — check your connection');
+  }
+
+  loading=false;sendBt.disabled=false;inputEl.focus();
+}
+
+function resetChat(){
+  history=[];loading=false;sendBt.disabled=false;
+  msgsEl.innerHTML=`
+  <div class="welcome" id="hero" style="animation:riseUp .7s cubic-bezier(.16,1,.3,1) both">
+    <div class="orb-system">
+      <div class="orb-r3"></div><div class="orb-r2"></div><div class="orb-r1"></div>
+      <div class="orb-core"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg></div>
+      <div class="orbit-dot od1"></div>
+      <div class="orbit-dot od2"></div>
+      <div class="orbit-dot od3"></div>
+    </div>
+    <h1><span class="w-line1">Your career,</span><br/><span class="w-line2">seen clearly.</span></h1>
+    <p class="welcome-sub">Not hype. Not what LinkedIn says. Real, grounded guidance built on your actual situation.</p>
+    <div class="chip-grid">
+      <div class="chip chip-v" onclick="startWith('I am a student feeling confused about which career to choose')">🎓 Student, feeling lost</div>
+      <div class="chip chip-p" onclick="startWith('I want to switch my career but don\\'t know where to start')">🔀 Want to switch careers</div>
+      <div class="chip chip-c" onclick="startWith('I am working but feeling stuck and underpaid')">📈 Stuck &amp; want to grow</div>
+      <div class="chip chip-a" onclick="startWith('I am unemployed and need direction')">🔍 Unemployed, need direction</div>
+      <div class="chip chip-e" onclick="startWith('I am thinking about starting a business')">💡 Thinking of a venture</div>
+    </div>
+  </div>`;
+  inputEl.value='';inputEl.focus();
+}
+</script>
+</body>
+</html>
